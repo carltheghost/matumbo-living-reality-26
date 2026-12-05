@@ -73,7 +73,13 @@ Three.js is pinned to 0.179.1 in the import map. The browser imports the bare sp
 
     npm test
 
-The Node test suite exercises world creation, provenance categories, fork lineage, mirror/anti transforms, custom/research rules, rewind, merge, time direction, and higher-dimensional representation.
+The Node test suite exercises world creation, provenance categories, fork lineage, mirror/anti transforms, custom/research rules, rewind, merge, time direction, and higher-dimensional representation. It also covers the local Social Mirror model, real UI persistence handlers, saved receipt integrity and the standalone build.
+
+The 2026-12-05 integration passed **103 tests** locally on Node 24.22.3. This is source/model/build evidence; current browser rendering and the deployed page still need acceptance. See [the integration checkpoint](docs/reviews/2026-12-05-reality26-integration.md).
+
+## Social Mirror
+
+Open `social.html` from the same static site for the separate device-local Social Mirror slice. It keeps native posts, saved public-source links and unsent drafts in that browser origin. It does not authenticate external accounts or publish posts to providers. See [Social Mirror usage and boundaries](docs/SOCIAL-MIRROR.md).
 
 ## Design rule
 

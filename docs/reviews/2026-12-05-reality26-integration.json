@@ -1,0 +1,73 @@
+{
+  "repository": "carltheghost/matumbo-living-reality-26",
+  "visibility": "public",
+  "original_heads": {
+    "main": "106357fa496248dbdcf9e939f379c125aca94a57",
+    "pr1": "f58cb8aa3ada7ad81769314d8470d685e9abf5d6",
+    "pr2": "f3e2531bb3e6661ce0bfe4fc87e27e5a86b54c9c"
+  },
+  "remote_parents": [
+    "f3e2531bb3e6661ce0bfe4fc87e27e5a86b54c9c"
+  ],
+  "local_snapshot_ancestry_is_synthetic": true,
+  "sha256": {
+    "src/social/model.mjs": "89d1e5ebf7468f521d8daa4ed6db79e8b210f779efdc1ae3ef2d86deae404365",
+    "src/social/ui.mjs": "b78f9e46a466d90007a0e04db18f6d606fa0d6fbaf8a4e514dcfda927e1507d7",
+    "tests/social-receipt-integrity.test.mjs": "2617aef31fa71f7692c37c43a6cfcd8e7e4e2a844edf0f5f55416b533fb7ea6b",
+    "tests/social-ui-persistence.test.mjs": "337c73f2330a2b748fd26828717041fcd15c902b2a39cbd933d1921afcb06769",
+    "tests/social-standalone.test.mjs": "333187104f155654b440133f9f4505b5d5ad08816fba6f48e84364eb70b86d83",
+    "src/render/reality-projection.js": "948acabb1fd794334e2a2bc9d6879de3b0e6b1cbab89b67bb1473b05c1b24756",
+    "src/social/world.mjs": "5e063a5fd10140e2bcc5a02db73480c0cccd3326f7744a73d594f6cfa5e84577",
+    ".github/workflows/reality-26.yml": "33c83876ae4b24fb8c7640625d33d5b81774b910e5a9251d39c4498bbd8573ef"
+  },
+  "verification": {
+    "node": "24.22.3",
+    "baseline_passed": 85,
+    "ui_before": {
+      "passed": 3,
+      "failed": 5
+    },
+    "receipts_before": {
+      "passed": 2,
+      "failed": 7
+    },
+    "final": {
+      "passed": 103,
+      "failed": 0,
+      "skipped": 0
+    },
+    "standalone_build": {
+      "bytes": 61988,
+      "sha256": "45bc0baa3a00da9ce3293f100eb19a6dccb1705b32de9e47e5298c3dee2e4f36"
+    },
+    "local_runtime_files": 20
+  },
+  "publication": {
+    "workflow_unchanged": true,
+    "push_branches": [
+      "main",
+      "matumbo-reality-integration"
+    ],
+    "upload_path": ".",
+    "actual_actions_artifact_verified": false,
+    "deployed": false,
+    "live_acceptance_pending": true
+  },
+  "limits": [
+    "No current browser or physical-device test.",
+    "Node 20 CI not executed locally.",
+    "Legacy disk storage is sanitized on the next successful write, not automatically on read.",
+    "Local receipts are consistency evidence, not authenticated provenance.",
+    "Web Locks fallback does not serialize simultaneous tabs."
+  ],
+  "remote_actions": false,
+  "provider_calls": false,
+  "financial_execution": false,
+  "independent_review": {
+    "focused_passed": 10,
+    "additional_boundary_groups_passed": 6,
+    "byte_pins": 9,
+    "scoped_blockers": 0,
+    "browser_executed": false
+  }
+}
