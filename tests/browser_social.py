@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 import threading
 
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import expect, sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / 'artifacts' / 'social-browser'
@@ -50,7 +50,8 @@ def main():
                         page.get_by_role('button', name='Step back', exact=True).click()
                         assert page.get_by_role('button', name='Inspect inside', exact=True).is_visible()
                         page.get_by_role('button', name='Post locally', exact=True).click()
-                        assert page.get_by_role('status').inner_text() == 'Write a post or attach a relic reference.'
+                        # Submission finishes after the existing Web Locks promise.
+                        expect(page.get_by_role('status')).to_have_text('Write a post or attach a relic reference.')
                         geometry = page.evaluate('''() => ({width:innerWidth,
                           client:document.documentElement.clientWidth,
                           scroll:document.documentElement.scrollWidth,
