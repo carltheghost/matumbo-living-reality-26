@@ -43,6 +43,49 @@ export function youtubeEmbed(value){
 export function createState(){return {version:VERSION,revision:0,profile:{name:'Tumbo',handle:'tumbo'},posts:[],sources:[],drafts:[],receipts:[]};}
 function canonical(v){if(Array.isArray(v))return v.map(canonical);if(v && typeof v==='object')return Object.fromEntries(Object.keys(v).sort().map(k=>[k,canonical(v[k])]));return v;}
 function fingerprint(v){return JSON.stringify(canonical(v));}
+/** Receipts describe only the validated local effect, never discarded input fields. */
+function normalizedCommand(state,command){
+  const p=command?.payload||{};let payload;
+  switch(command?.type){
+    case 'post':{
+      const body=text(p.text??'',3000,true),relicId=p.relicId||null;
+      if(!body&&!relicId)fail('Write a post or attach a relic reference.');
+      if(relicId&&!RELICS.some(r=>r.id===relicId))fail('Unknown relic.');
+      payload={text:body,relicId,replyTo:p.replyTo?ident(p.replyTo):null};break;
+    }
+    case 'like':case 'save':case 'post.delete':case 'source.remove':case 'draft.remove':payload={id:ident(p.id)};break;
+    case 'profile':payload={name:text(p.name,60),handle:ident(p.handle)};break;
+    case 'source.add':{
+      const target=provider(p.provider);
+      payload={provider:target.id,url:sourceURL(target.id,p.url),label:text(p.label||target.name,80)};break;
+    }
+    case 'draft':{
+      const source=state.sources.find(x=>x.id===p.sourceId)||fail('Select a saved source.');
+      payload={sourceId:source.id,text:text(p.text,3000),threadURL:p.threadURL?sourceURL(source.provider,p.threadURL):null};break;
+    }
+    default:fail('Unsupported action. No action was sent.');
+  }
+  return {type:command.type,payload};
+}
+function receiptMatchesState(state,receipt,command){
+  if(receipt.operation!==command.type)return false;
+  const p=command.payload,id=receipt.resultId;
+  const created=(items,keys)=>{
+    const item=items.find(x=>x.id===id);
+    return id===receipt.id&&!!item&&item.createdAt===receipt.createdAt&&keys.every(key=>item[key]===p[key]);
+  };
+  switch(command.type){
+    case 'post':return created(state.posts,['text','relicId','replyTo']);
+    case 'source.add':return created(state.sources,['provider','url','label']);
+    case 'draft':return created(state.drafts,['sourceId','text','threadURL']);
+    case 'like':case 'save':return id===p.id&&state.posts.some(x=>x.id===id);
+    case 'post.delete':return id===p.id&&!state.posts.some(x=>x.id===id);
+    case 'source.remove':return id===p.id&&!state.sources.some(x=>x.id===id);
+    case 'draft.remove':return id===p.id&&!state.drafts.some(x=>x.id===id);
+    case 'profile':return id===receipt.id;
+    default:return false;
+  }
+}
 /** Validates persisted content; strips unknown fields and never restores connection claims. */
 export function restoreState(raw){
   const s=typeof raw==='string'?JSON.parse(raw):raw;
@@ -60,15 +103,29 @@ export function restoreState(raw){
   for(const p of out.posts){if((!p.text&&!p.relicId)||p.replyTo===p.id||(p.replyTo && !postIds.has(p.replyTo)))fail('Invalid post or reply.');let q=p;const seen=new Set();while(q?.replyTo){if(seen.has(q.id))fail('Reply cycle.');seen.add(q.id);q=out.posts.find(x=>x.id===q.replyTo);}}
   out.drafts=s.drafts.map(d=>({id:ident(d.id),sourceId:sourceIds.has(d.sourceId)?d.sourceId:fail('Draft source is missing.'),text:text(d.text,3000),threadURL:d.threadURL?sourceURL(out.sources.find(x=>x.id===d.sourceId).provider,d.threadURL):null,createdAt:date(d.createdAt),status:'unsent'}));
   if(new Set(out.drafts.map(d=>d.id)).size!==out.drafts.length)fail('Duplicate draft identifier.');
-  out.receipts=s.receipts.map(r=>({id:ident(r.id),operation:text(r.operation,40),fingerprint:text(r.fingerprint,16000),resultId:ident(r.resultId),createdAt:date(r.createdAt),mode:'local'}));
+  out.receipts=s.receipts.map(r=>{
+    const receipt={id:ident(r.id),operation:text(r.operation,40),fingerprint:text(r.fingerprint,16000),resultId:ident(r.resultId),createdAt:date(r.createdAt),mode:'local'};
+    try{
+      const command=normalizedCommand(out,JSON.parse(receipt.fingerprint));
+      if(!receiptMatchesState(out,receipt,command))fail('Saved receipt does not match a local effect.');
+      receipt.fingerprint=fingerprint(command);
+    }catch{
+      // Keep the consumed request ID while removing unsafe or unverifiable history.
+      receipt.operation='retired';receipt.fingerprint='redacted-after-deletion';
+    }
+    return receipt;
+  });
   if(new Set(out.receipts.map(r=>r.id)).size!==out.receipts.length)fail('Duplicate receipt identifier.');
   return out;
 }
 export function dispatch(state,command,{requestId,now=new Date().toISOString()}={}){
   ident(requestId);date(now);
-  const fp=fingerprint(command), old=state.receipts.find(r=>r.id===requestId);
-  if(old){if(old.operation==='retired')fail('This request was retired after local deletion.');if(old.fingerprint!==fp)fail('Request ID already used for different content.');return {state,resultId:old.resultId,replayed:true};}
-  const s=restoreState(state), p=command.payload||{};let resultId=requestId;
+  const s=restoreState(state),old=s.receipts.find(r=>r.id===requestId);
+  if(old?.operation==='retired')fail('This request was retired after local deletion or invalid saved history.');
+  command=normalizedCommand(s,command);
+  const fp=fingerprint(command);
+  if(old){if(old.fingerprint!==fp)fail('Request ID already used for different content.');return {state:JSON.stringify(s)===JSON.stringify(state)?state:s,resultId:old.resultId,replayed:true};}
+  const p=command.payload;let resultId=requestId;
   const post=id=>s.posts.find(x=>x.id===id)||fail('Post not found.');
   const retire=ids=>s.receipts.forEach(r=>{if(ids.has(r.resultId)){r.operation='retired';r.fingerprint='redacted-after-deletion';}});
   switch(command.type){

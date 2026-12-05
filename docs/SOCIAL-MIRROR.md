@@ -35,11 +35,21 @@ Browser storage is not encrypted and is accessible to scripts running on the sam
 
 ## Verification performed
 
-`node --test tests/social-mirror.test.mjs`: **59 tests passed** locally. Coverage includes URL/host/credential rejection, exact thread routing, duplicate prevention, local state restoration, fake capability stripping, export privacy, removal redaction, storage write failure and prohibited financial/external actions.
+### Integration verification on 2026-12-05
 
-**27 Chromium browser-harness checks passed** with no uncaught page errors. The harness rendered the exact generated single-file page in `about:blank`, using a mocked in-memory Storage implementation. Environment policy blocked localhost and file navigation; it was not disabled or modified. Thus these checks are not proof of disk persistence, a deployed site, actual provider authentication or successful live video playback. Serialized restoration into a new page was checked; the YouTube iframe response was intercepted in the test. Desktop and 390px mobile layouts were visually inspected.
+`npm test`: **103 passed, zero failures, zero skipped** on Node 24.22.3. This includes all 85 existing Reality and Social model tests, eight real UI-handler persistence cases, nine receipt integrity cases and the actual standalone build test.
 
-The existing repository-wide test suite was not run locally in this environment; rely on the PR's CI for combined regression results. Local counts must not be represented as CI results.
+The UI fixture runs the real UI module and model with small DOM, Storage and Web Locks fixtures. It verifies pending duplicate submissions, exact reply/source ownership, another tab's latest state, cleared-storage handling, write failure/retry and independent forms. Five of the eight cases failed against the original UI. The visual canvas is stubbed, so this is not browser rendering evidence.
+
+Seven of the nine receipt cases failed before the repair. Receipts now describe only validated command fields and normalized URLs. Restore normalizes recognized legacy history and retires unverifiable receipts while preserving consumed request IDs. Creation receipts must match the saved object, operation, identifier, immutable fields and creation time. Retired requests cannot report a successful replay or recreate deleted content. This is local consistency validation, not cryptographic authentication. Discarded fields are removed from restored state and the next successful persisted transaction; merely reading an old browser record does not rewrite the underlying storage.
+
+The builder runs in a disposable directory during the suite. The test compiles the generated script, verifies the exact inline script/style CSP hashes, confirms no unresolved local imports or style dependencies, preserves page controls and verifies deterministic output. The separately generated portable page was 61,988 bytes, SHA256 `45bc0baa3a00da9ce3293f100eb19a6dccb1705b32de9e47e5298c3dee2e4f36`. It is an optional local artifact; the existing Pages workflow serves the source page and does not invoke this builder.
+
+No browser engine, physical device, live provider media or deployed page was exercised in this integration environment. CI uses Node 20 and requires its own fresh result. See the [integration checkpoint](reviews/2026-12-05-reality26-integration.md) for source ownership and live acceptance.
+
+### Historical PR2 report
+
+The original PR2 documentation reported **59 local model tests** and **27 Chromium browser-harness checks**, with the generated page inserted into `about:blank` and mocked in-memory Storage. Its YouTube iframe response was intercepted. Those are historical source claims, not a rerun of this candidate or proof of disk persistence, deployment, authentication or live playback. The current combined Node verification above supersedes the original note that the repository-wide suite had not been run locally.
 
 ## Next production work
 
