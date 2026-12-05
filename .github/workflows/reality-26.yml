@@ -15,9 +15,28 @@ jobs:
           node-version: 20
       - run: npm test
 
+  browser:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install playwright==1.56.0
+      - run: python -m playwright install --with-deps chromium
+      - run: python tests/browser_social.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: social-browser-proof
+          path: artifacts/social-browser
+      - name: Remove disposable browser evidence from Pages bundle
+        if: always()
+        run: rm -rf artifacts/social-browser
+
   pages:
     if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/matumbo-reality-integration')
-    needs: test
+    needs: [test, browser]
     runs-on: ubuntu-latest
     permissions:
       contents: read
